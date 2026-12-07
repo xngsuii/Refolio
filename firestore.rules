@@ -1,0 +1,15 @@
+rules_version = '2';
+
+// Only the owner account can read or write anything.
+// Owner = the one account created in Firebase console → Authentication → Users.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.uid == 'QMfv9TmciDODehPvXnYbVWen56E3';
+    }
+
+    match /{document=**} {
+      allow read, write: if isOwner();
+    }
+  }
+}

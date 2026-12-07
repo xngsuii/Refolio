@@ -1,0 +1,107 @@
+.main {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.main__track {
+  height: 100%;
+  transition: transform 700ms cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.slide {
+  position: relative;
+  height: 100%;
+  padding: 40px 32px;
+  overflow: hidden;
+}
+
+.slide__meta {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.slide__title {
+  position: absolute;
+  left: 28px;
+  bottom: 36px;
+  font-size: clamp(110px, 22vw, 260px);
+}
+
+.slide__empty {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  width: min(440px, 80vw);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: center;
+  align-items: center;
+}
+.slide__empty p { margin: 0; line-height: 1.7; color: var(--ink-2); }
+.slide__empty-link { font-size: 24px; }
+
+/* copier scan: a blue line + faint wash sweeping top → bottom */
+.main__scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 -60px 60px rgba(43, 59, 255, 0.06);
+  pointer-events: none;
+  animation: scan 700ms cubic-bezier(0.7, 0, 0.2, 1) forwards;
+}
+@keyframes scan {
+  from { transform: translateY(0); opacity: 1; }
+  90% { opacity: 1; }
+  to { transform: translateY(calc(100vh - var(--header-h))); opacity: 0; }
+}
+
+.main__nav {
+  position: absolute;
+  right: 32px;
+  top: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.main__nav button {
+  border: none;
+  background: none;
+  padding: 2px 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  cursor: pointer;
+}
+.main__nav button.is-current { color: var(--accent); }
+
+.main__counter {
+  position: absolute;
+  right: 32px;
+  bottom: 32px;
+  text-align: right;
+  font-size: 44px;
+  font-weight: 300;
+  line-height: 1;
+}
+.main__counter-total { color: var(--ink-3); }
+.main__hint { margin-bottom: 6px; font-size: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .main__track { transition: none; }
+  .main__scan { display: none; }
+}
+
+@media (max-width: 760px) {
+  .slide { padding: 24px 16px; }
+  .slide__title { left: 12px; bottom: 80px; }
+  .main__nav { right: 16px; top: 20px; }
+  .main__counter { right: 16px; bottom: 20px; font-size: 32px; }
+}

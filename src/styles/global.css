@@ -1,0 +1,97 @@
+/* ── Design tokens ─────────────────────────────────────────── */
+:root {
+  --bg: #ecedef;          /* site background (cool gray) */
+  --paper: #f6f7f8;       /* scrapbook paper */
+  --tab-off: #dee0e4;     /* inactive binder tab */
+  --scrim: #e0e2e6;       /* behind modals */
+  --ink: #1a1a1a;         /* lines + text */
+  --ink-2: #454950;       /* secondary text */
+  --ink-3: #60646c;       /* muted numbers */
+  --rule-soft: #d8dbe0;   /* grid paper lines */
+  --accent: #2b3bff;      /* point color */
+
+  --font-sans: 'Roboto Flex', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --stretch: 70%;         /* condensed width */
+  --stretch-display: 58%; /* big outline titles */
+  --track: -0.03em;
+
+  --header-h: 64px;
+  --line: 1px solid var(--ink);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-stretch: var(--stretch);
+  letter-spacing: var(--track);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* photocopy grain over everything */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1000;
+  opacity: 0.18;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+a { color: var(--accent); }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+
+/* ── Shared type helpers ───────────────────────────────────── */
+.mono {
+  font-family: var(--font-mono);
+  font-stretch: normal;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+
+.outline-title {
+  margin: 0;
+  font-weight: 300;
+  font-stretch: var(--stretch-display);
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--ink);
+  /* Own compositing layer → Chrome on Windows draws it with grayscale smoothing
+     instead of ClearType subpixel smoothing, which put red/blue fringes on the thin stroke. */
+  will-change: transform;
+}
+
+.label-link {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid var(--accent);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border: var(--line);
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn--accent { border-color: var(--accent); color: var(--accent); }
+.btn:hover { background: rgba(26, 26, 26, 0.05); }
+
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
