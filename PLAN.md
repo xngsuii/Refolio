@@ -27,7 +27,7 @@
 ## 2. 기술 구성
 
 ```
-GitHub 저장소 ──(GitHub Actions 자동 배포)──> GitHub Pages  : 사이트 화면
+GitHub 저장소 ──(npm run deploy → gh-pages 브랜치)──> GitHub Pages  : 사이트 화면
                                               │
                                               ├─ Firebase Auth      : 이메일/비밀번호 로그인 (계정은 콘솔에서 1개만 직접 생성, 사이트에 가입 화면 없음)
                                               └─ Firestore          : 아이템/스크랩북/태그 데이터 + 이미지(base64)
@@ -37,6 +37,9 @@ GitHub 저장소 ──(GitHub Actions 자동 배포)──> GitHub Pages  : 사
 > 이미지는 Aftermess 사이트와 같은 방식으로 **Firestore 문서 안에 base64로 저장**한다.
 
 - 프레임워크: **Vite + React + TypeScript** (AI가 가장 잘 다루는 조합)
+- 배포: 수정이 다 끝났을 때만 **`npm run deploy`** 실행 → 빌드 결과(`dist`)가 `gh-pages` 브랜치로 올라감
+  - GitHub Pages 설정: Source = Deploy from a branch, 브랜치 = `gh-pages` / `(root)`
+  - `main`에 푸시하는 것만으로는 사이트가 바뀌지 않음 (자동 배포 없음)
 - 이미지 처리는 **브라우저에서** 업로드 직전에 처리 → 서버 함수 불필요
   - canvas로 WebP 변환: 원본용(긴 변 1600px) / 썸네일용(500px) 2벌 생성
   - Firestore 문서 1개 최대 1MiB → base64 문자열이 약 **900KB 이하**가 될 때까지 화질·크기를 단계적으로 낮춤
