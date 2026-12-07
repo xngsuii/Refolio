@@ -76,7 +76,7 @@ export default function Header() {
   return (
     <header className="header">
       <Link to="/" className="header__logo mono">
-        DESIGN ARCHIVE<span>®</span>
+        REFOLIO<span>®</span>
       </Link>
 
       <nav className="header__tabs" aria-label="Tabs">

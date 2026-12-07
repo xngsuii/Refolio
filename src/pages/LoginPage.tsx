@@ -65,13 +65,11 @@ export default function LoginPage() {
   return (
     <div className="login">
       <h1 className="outline-title login__title">
-        DESIGN
-        <br />
-        ARCHIVE
+        REFOLIO
       </h1>
 
       <form className="login__form" onSubmit={onSubmit} noValidate>
-        <p className="mono login__meta">PRIVATE ARCHIVE · SIGN IN TO OPEN</p>
+        <p className="mono login__meta">PRIVATE REFERENCE ARCHIVE · SIGN IN TO OPEN</p>
 
         <label className="login__field mono">
           EMAIL
