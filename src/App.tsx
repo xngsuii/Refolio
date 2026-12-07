@@ -1,27 +1,77 @@
-import { useState } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import Header from './components/Header';
+import { DialogProvider } from './components/Dialog';
 import MainPage from './pages/MainPage';
 import TabPage from './pages/TabPage';
+import UploadPage from './pages/UploadPage';
+import SearchPage from './pages/SearchPage';
+import { LegacyBookRedirect } from './pages/ScrapbookPage';
 import Placeholder from './pages/Placeholder';
-import { DEFAULT_TABS, type Tab } from './data/tabs';
+import { DataProvider, useData } from './state/data';
+import { imageFilesFrom, queueFiles } from './state/uploadQueue';
 import './App.css';
 
-export default function App() {
-  // Kept in memory for now; moves to Firestore when Firebase is connected.
-  const [tabs, setTabs] = useState<Tab[]>(DEFAULT_TABS);
+/** Ctrl+V with an image anywhere on the site → open the upload screen with it. */
+function GlobalPaste() {
+  const navigate = useNavigate();
+  const location = useLocation();
 
+  useEffect(() => {
+    function onPaste(e: ClipboardEvent) {
+      if (location.pathname === '/upload') return; // the upload screen handles its own paste
+      const t = e.target;
+      if (t instanceof Element && t.closest('input, textarea, [contenteditable]')) return;
+      const files = imageFilesFrom(e.clipboardData);
+      if (!files.length) return;
+      e.preventDefault();
+      queueFiles(files);
+      const tab = location.pathname.match(/^\/t\/([^/]+)/)?.[1];
+      navigate(tab ? `/upload?tab=${tab}` : '/upload');
+    }
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [location.pathname, navigate]);
+
+  return null;
+}
+
+function Body() {
+  const { error } = useData();
   return (
-    <div className="app">
-      <Header tabs={tabs} onTabsChange={setTabs} />
-      <main className="app__body">
-        <Routes>
-          <Route path="/" element={<MainPage />} />
-          <Route path="/t/:tabId" element={<TabPage tabs={tabs} />} />
-          <Route path="/upload" element={<Placeholder title="Upload" note="Comes in step 2 — drop, paste (Ctrl+V) or browse." />} />
-          <Route path="*" element={<Placeholder title="Not found" note="This page doesn't exist." />} />
-        </Routes>
-      </main>
-    </div>
+    <main className="app__body">
+      {error && (
+        <p className="app__error" role="alert">
+          Couldn't load data: {error}
+        </p>
+      )}
+      <Routes>
+        <Route path="/" element={<MainPage />} />
+        <Route path="/t/:tabId" element={<TabPage />} />
+        <Route path="/t/:tabId/i/:itemId" element={<TabPage />} />
+        {/* a scrapbook opens as a modal over its tab */}
+        <Route path="/t/:tabId/s/:bookId" element={<TabPage />} />
+        <Route path="/t/:tabId/s/:bookId/i/:itemId" element={<TabPage />} />
+        <Route path="/s/:bookId" element={<LegacyBookRedirect />} />
+        <Route path="/search" element={<SearchPage />} />
+        <Route path="/search/i/:itemId" element={<SearchPage />} />
+        <Route path="/upload" element={<UploadPage />} />
+        <Route path="*" element={<Placeholder title="Not found" note="This page doesn't exist." />} />
+      </Routes>
+    </main>
+  );
+}
+
+export default function App() {
+  return (
+    <DataProvider>
+      <DialogProvider>
+        <div className="app">
+          <GlobalPaste />
+          <Header />
+          <Body />
+        </div>
+      </DialogProvider>
+    </DataProvider>
   );
 }

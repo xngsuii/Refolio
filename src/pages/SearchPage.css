@@ -1,0 +1,79 @@
+.search {
+  position: relative;
+  min-height: 100%;
+  padding: 28px 32px 64px;
+}
+
+.search__head { display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 24px; }
+.search__title { font-size: clamp(72px, 10vw, 130px); }
+.search__count { margin: 0 0 8px; }
+
+.search__filters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0 20px;
+  border-top: var(--line);
+  border-bottom: var(--line);
+  margin-bottom: 24px;
+}
+.search__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.search__label { width: 56px; flex: none; color: var(--ink-2); }
+.search__n { color: var(--ink-2); }
+.chip--active .search__n { color: inherit; }
+
+.search__swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: var(--line);
+  cursor: pointer;
+}
+.search__swatch.is-on { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.search__picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px dashed var(--ink);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.search__picker input {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.search__current { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
+.search__current span { width: 14px; height: 14px; border: var(--line); }
+.search__clear {
+  border: none;
+  background: none;
+  padding: 4px;
+  color: var(--ink-2);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.search__hint,
+.search__empty p {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+.search__hint code { font-family: var(--font-mono); font-size: 12px; color: var(--ink); }
+.search__empty { padding: 48px 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.search__reset { background: none; border: none; border-bottom: 1px solid var(--accent); padding: 0; font-size: 22px; cursor: pointer; }
+
+@media (max-width: 760px) {
+  .search { padding: 16px 12px 48px; }
+  .search__label { width: 100%; }
+}

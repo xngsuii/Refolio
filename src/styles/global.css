@@ -62,10 +62,14 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
   font-weight: 300;
   font-stretch: var(--stretch-display);
   line-height: 0.8;
-  color: transparent;
-  -webkit-text-stroke: 1px var(--ink);
-  /* Own compositing layer → Chrome on Windows draws it with grayscale smoothing
-     instead of ClearType subpixel smoothing, which put red/blue fringes on the thin stroke. */
+  /* Crisp outline: a 2px stroke painted UNDER a background-colored fill.
+     The fill hides the inner half, leaving a solid 1px outer line.
+     (A plain 1px stroke straddles pixel edges and smears into a faint 2px gray line.) */
+  color: var(--outline-fill, var(--bg));
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  /* Own compositing layer → Chrome on Windows uses grayscale smoothing
+     instead of ClearType subpixel smoothing (which added red/blue fringes). */
   will-change: transform;
 }
 

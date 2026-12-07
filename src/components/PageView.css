@@ -1,0 +1,116 @@
+/* element sizes in cqw scale with the page */
+.sb-page { container-type: inline-size; }
+.sb-page.is-editing { cursor: default; overflow: visible; }
+.sb-page.is-editing.is-active { box-shadow: inset 0 0 0 1px var(--accent); }
+
+.sb-el { position: absolute; display: block; transform-origin: center; }
+.sb-el--item { border: var(--line); background: var(--bg); }
+.sb-el--item .thumb img { object-fit: cover; }
+a.sb-el--item:hover { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+.is-editing .sb-el { cursor: move; touch-action: none; user-select: none; }
+.sb-el.is-selected { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+.pv-missing { display: grid; place-items: center; width: 100%; height: 100%; color: var(--ink-2); font-size: 9px; }
+
+.pv-text {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-weight: 300;
+  line-height: 1.02;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pv-postit {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 8%;
+  border: var(--line);
+  font-size: 2.1cqw;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow: hidden;
+}
+
+.pv-tape { display: block; width: 100%; height: 100%; border: var(--line); }
+
+.pv-label {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 4%;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 1.9cqw;
+  letter-spacing: 0.2em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.pv-index {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: var(--line);
+  border-radius: 0 6px 6px 0;
+  writing-mode: vertical-rl;
+  font-size: 1.7cqw;
+  letter-spacing: 0.08em;
+  overflow: hidden;
+}
+
+/* lines */
+.pv-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 500; }
+.pv-line-hit { pointer-events: stroke; cursor: move; }
+.pv-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 500;
+}
+
+/* inline text editing */
+.pv-textarea {
+  width: 100%;
+  height: 100%;
+  min-height: 2em;
+  padding: 0;
+  border: none;
+  outline: 1px dashed var(--accent);
+  background: rgba(255, 255, 255, 0.6);
+  resize: none;
+  font-weight: 300;
+  line-height: 1.05;
+}
+.pv-textarea.mono { font-size: 11px; line-height: 1.5; padding: 6px; }
+
+/* handles */
+.pv-h {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--accent);
+  background: var(--bg);
+  touch-action: none;
+  z-index: 600;
+}
+.pv-h--resize { right: -7px; bottom: -7px; cursor: nwse-resize; }
+.pv-h--rotate { left: 50%; top: -26px; margin-left: -5px; border-radius: 50%; cursor: grab; }
+.pv-h--rotate::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 9px;
+  width: 1px;
+  height: 14px;
+  background: var(--accent);
+}
+.pv-h--point { margin: -5px 0 0 -5px; border-radius: 50%; cursor: crosshair; }

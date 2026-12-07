@@ -1,0 +1,51 @@
+/* tracing-paper scrim + one bordered panel, above everything (incl. other overlays) */
+.dlg {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(236, 237, 239, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.dlg__panel {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 24px 20px;
+  border: var(--line);
+  background: var(--bg);
+}
+
+.dlg__title { margin: 0; font-size: 30px; font-weight: 300; line-height: 1; }
+
+.dlg__field { display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); font-size: 10px; }
+.dlg__field input {
+  height: 44px;
+  padding: 0 12px;
+  border: var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+
+.dlg__msg { margin: 0; font-size: 14px; letter-spacing: 0; line-height: 1.55; font-stretch: normal; color: var(--ink-2); }
+.dlg__error { margin: 0; font-size: 13px; letter-spacing: 0; color: #b3261e; }
+
+.dlg__actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 4px; }
+.dlg__actions .btn { height: 44px; }
+.dlg__delete {
+  margin-right: auto;
+  border: none;
+  background: none;
+  padding: 8px 0;
+  color: #b3261e;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.btn--danger { border-color: #b3261e; color: #b3261e; }

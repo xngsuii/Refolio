@@ -8,4 +8,131 @@
   flex: 1;
   min-height: 0;
   position: relative;
+  overflow-y: auto;
 }
+
+.app__error {
+  margin: 0;
+  padding: 10px 32px;
+  border-bottom: var(--line);
+  color: #b3261e;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+/* lazy image box used everywhere */
+.thumb {
+  position: relative;
+  overflow: hidden;
+  background: repeating-linear-gradient(135deg, transparent 0 9px, rgba(26, 26, 26, 0.07) 9px 10px);
+}
+.thumb.is-loaded { background: none; }
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.thumb__fail {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+}
+
+/* masonry tile */
+.tile {
+  position: relative;
+  display: block;
+  border: var(--line);
+  color: inherit;
+}
+.tile:hover { outline: 1px solid var(--accent); outline-offset: -1px; }
+.tile__badge,
+.tile__label {
+  position: absolute;
+  padding: 2px 5px;
+  font-size: 9px;
+  background: var(--bg);
+  border: var(--line);
+}
+.tile__badge { left: 6px; top: 6px; }
+.tile__label { left: 6px; bottom: 6px; }
+
+/* select mode */
+.tile--selecting { width: 100%; padding: 0; background: none; cursor: pointer; text-align: left; }
+.tile--selecting .thumb { transition: opacity 120ms; }
+.tile--selecting:not(.is-selected) .thumb { opacity: 0.75; }
+.tile.is-selected { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tile__check {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.tile__check.is-on { border-color: var(--accent); background: var(--accent); }
+.tile__check.is-on::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 3px;
+  width: 5px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* bottom bar while selecting */
+.selbar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 25;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: var(--line);
+  background: var(--bg);
+}
+.selbar__count { margin-right: 6px; color: var(--accent); }
+.selbar .btn { height: 38px; }
+.selbar__link { border: none; background: none; padding: 6px 2px; color: var(--ink); text-decoration: underline; cursor: pointer; }
+
+/* small pill chips (sub categories, tags) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip--active { border-color: var(--accent); color: var(--accent); }
+.chip--add { border-style: dashed; }
+
+.section-rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 28px 0 12px;
+}
+.section-rule::after {
+  content: '';
+  order: 1;
+  flex: 1;
+  border-top: var(--line);
+}
+.section-rule > .section-rule__end { order: 2; }
