@@ -48,8 +48,8 @@ export default function BinderRing({ className }: { className?: string }) {
 
       {/* cast shadow: the ring is seen in perspective, so light from above lays its shadow
           flat on the paper as a straight line between the two holes */}
-      <path d="M23 28.4 L77 28.4" fill="none" stroke="#000" strokeOpacity="0.35" strokeWidth="1.8" strokeLinecap="round" filter={`url(#${shadow})`} />
-      <path d="M26 28.2 L74 28.2" fill="none" stroke="#000" strokeOpacity="0.25" strokeWidth="0.7" strokeLinecap="round" />
+      <path d="M23 28.4 L77 28.4" fill="none" stroke="#000" strokeOpacity="0.55" strokeWidth="1.9" strokeLinecap="round" filter={`url(#${shadow})`} />
+      <path d="M26 28.2 L74 28.2" fill="none" stroke="#000" strokeOpacity="0.5" strokeWidth="0.8" strokeLinecap="round" />
 
       {/* rod body: black outline, steel-gray body */}
       {band(0, 3.9, '#08090a')}

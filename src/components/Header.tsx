@@ -20,7 +20,14 @@ export default function Header() {
   const onSearch = location.pathname.startsWith('/search');
   const [searchParams] = useSearchParams();
   const urlQ = onSearch ? (searchParams.get('q') ?? '') : '';
+  // search and upload carry the tab they belong to in ?tab= → keep that tab lit
+  const litTab = currentTab ?? (onSearch || location.pathname === '/upload' ? searchParams.get('tab') : null);
   const [query, setQuery] = useState(urlQ);
+
+  // narrow screens: the tab row scrolls sideways, so bring the lit tab into view
+  useEffect(() => {
+    document.querySelector('.header__tabs .tab--active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [litTab, location.pathname]);
 
   // keep the box in sync with the URL (tag chips, back button, leaving the search page)
   useEffect(() => {
@@ -80,7 +87,7 @@ export default function Header() {
           <NavLink
             key={tab.id}
             to={`/t/${tab.id}`}
-            className={() => `tab${currentTab === tab.id ? ' tab--active' : ''}`}
+            className={() => `tab${litTab === tab.id ? ' tab--active' : ''}`}
             onContextMenu={(e) => editTab(e, tab)}
             aria-label={tab.name}
             title="Right-click to rename or delete"
@@ -113,8 +120,12 @@ export default function Header() {
             }}
           />
         </form>
-        <Link to={currentTab ? `/upload?tab=${currentTab}` : '/upload'} className="btn btn--accent mono header__upload">
-          + UPLOAD
+        {/* phones: the search box is hidden, this opens the search page instead */}
+        <Link to={currentTab ? `/search?tab=${currentTab}` : '/search'} className="header__searchlink mono">
+          SEARCH
+        </Link>
+        <Link to={currentTab ? `/upload?tab=${currentTab}` : '/upload'} className="btn btn--accent mono header__upload" aria-label="Upload">
+          +<span className="header__upload-word"> UPLOAD</span>
         </Link>
         <button type="button" className="header__logout mono" onClick={() => signOut(auth)}>
           LOG OUT

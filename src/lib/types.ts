@@ -39,9 +39,13 @@ export type PageElement = {
   y2?: number;
 };
 
+export type Paper = 'plain' | 'dot' | 'grid' | 'graph' | 'lined' | 'kraft' | 'tracing';
+
 export type Page = {
   id: string;
   chapterId: string | null;
+  /** background sheet; unset = grid on the left, lined on the right (the original look) */
+  paper?: Paper;
   /** true once arranged by hand (step 5) → auto layout leaves it alone */
   manual: boolean;
   elements: PageElement[];

@@ -71,7 +71,7 @@ export default function ScrapbookShelf({ tab }: { tab: Tab }) {
     <>
       <p className="section-rule mono">
         SCRAPBOOKS — {books.length}
-        <span className="section-rule__end">RIGHT-CLICK TO RENAME</span>
+        <span className="section-rule__end hide-sm">RIGHT-CLICK TO RENAME</span>
       </p>
       <div className="shelf">
         {books.map((b) => (

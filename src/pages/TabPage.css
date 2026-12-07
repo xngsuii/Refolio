@@ -17,6 +17,7 @@
   letter-spacing: inherit;
   cursor: pointer;
 }
+.tabpage__add { display: inline-flex; align-items: center; text-decoration: none; }
 .tabpage__select:hover, .tabpage__select.is-on { border-color: var(--accent); color: var(--accent); }
 .tabpage.is-selecting { padding-bottom: 110px; }
 

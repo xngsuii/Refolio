@@ -43,6 +43,109 @@
 .slide__empty p { margin: 0; line-height: 1.7; color: var(--ink-2); }
 .slide__empty-link { font-size: 24px; }
 
+/* shared content area: between the meta line (top) and the outline title (bottom) */
+.toc, .pinned, .today, .recent {
+  position: absolute;
+  left: 50%;
+  top: 120px;
+  transform: translateX(-50%);
+  width: min(960px, calc(100% - 64px));
+  margin: 0;
+}
+
+/* 01 INDEX — table of contents with straight leader lines */
+.toc { list-style: none; padding: 0; width: min(760px, calc(100% - 64px)); }
+.toc__row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 9px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.toc__num { width: 22px; flex: none; color: var(--ink-3); }
+.toc__title { font-size: 26px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
+.toc__line { flex: 1; min-width: 24px; border-bottom: var(--line); transform: translateY(-5px); }
+.toc__meta { flex: none; color: var(--ink-2); }
+.toc__row:hover, .toc__row:hover .toc__num, .toc__row:hover .toc__meta { color: var(--accent); }
+.toc__row:hover .toc__line { border-color: var(--accent); }
+.toc__more { padding: 12px 0 0 36px; color: var(--ink-3); }
+
+/* 02 PINNED — binders */
+.pinned { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; top: 140px; }
+
+/* 03 TODAY — the pick in the middle column, labels left and right.
+   Each label gets its own indent and height so the rows never line up (broken grid),
+   but they always stay beside the picture, never on it. */
+.today {
+  position: absolute;
+  top: 96px;
+  bottom: 240px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1180px, calc(100% - 300px));
+}
+.today__grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 56px;
+}
+.today__img { align-self: center; border: var(--line); background: var(--bg); }
+.today__img:hover { border-color: var(--accent); }
+
+.today__col { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.today__col--right { padding-top: 7%; padding-bottom: 2%; }
+.today__col--left { padding-bottom: 6%; }
+.today__label { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+.today__key { color: var(--ink-3); font-size: 10px; }
+.today__val {
+  align-self: flex-start;
+  max-width: 100%;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--accent);
+  font-size: 24px;
+  line-height: 1.15;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.today__val a { color: inherit; text-decoration: none; }
+.today__val a:hover { background: var(--accent); color: var(--bg); }
+.today__swatches { display: inline-flex; gap: 4px; vertical-align: middle; }
+.today__swatch { width: 22px; height: 22px; border: var(--line); }
+.today__swatch:hover { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+/* off-grid indents: left column steps in and out, right column too */
+.today__label--1 { margin-left: 8%; }
+.today__label--3 { margin-left: 30%; }
+.today__label--5 { margin-left: 0; }
+.today__label--2 { margin-left: 16%; }
+.today__label--4 { margin-left: 40%; }
+.today__label--6 { margin-left: 26%; }
+
+/* photocopy show-through: the labels again, mirrored and faint */
+.today__ghost { transform: scaleX(-1); opacity: 0.1; pointer-events: none; }
+.today__ghost .today__val { border-bottom-color: transparent; }
+
+/* 04 RECENT — newest first, a strip of prints */
+.recent {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.recent__item { display: flex; flex-direction: column; gap: 6px; color: var(--ink); text-decoration: none; }
+.recent__img { aspect-ratio: 3 / 4; border: var(--line); }
+.recent__item:hover .recent__img { border-color: var(--accent); }
+.recent__item:hover { color: var(--accent); }
+.recent__meta { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; border-bottom: var(--line); padding-bottom: 4px; }
+.recent__tab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent__date { font-size: 10px; color: var(--ink-3); }
+.recent__title { font-size: 15px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* copier scan: a blue line + faint wash sweeping top → bottom */
 .main__scan {
   position: absolute;
@@ -100,8 +203,26 @@
 }
 
 @media (max-width: 760px) {
-  .slide { padding: 24px 16px; }
+  .slide { padding: 52px 16px 24px; }
   .slide__title { left: 12px; bottom: 80px; }
-  .main__nav { right: 16px; top: 20px; }
+  .main__nav { left: 16px; right: 16px; top: 16px; flex-direction: row; justify-content: space-between; gap: 4px; }
+  .main__nav button { font-size: 10px; }
   .main__counter { right: 16px; bottom: 20px; font-size: 32px; }
+
+  .toc, .pinned, .today, .recent { top: 112px; width: calc(100% - 32px); }
+  .toc__title { font-size: 20px; }
+  .toc__meta { font-size: 9px; }
+  /* TODAY stacks on phones: image on top, labels underneath in two columns */
+  .today { top: 112px; bottom: auto; left: 16px; right: 16px; width: auto; transform: none; }
+  .today__grid.today__ghost { display: none; }
+  .today__grid { position: static; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  .today__img { grid-column: 1 / -1; grid-row: 1; justify-self: center; width: min(62vw, 260px) !important; }
+  .today__col { display: contents; }
+  .today__label { margin-left: 0 !important; }
+  .today__img { order: 0; }
+  .today__label--1 { order: 1; } .today__label--2 { order: 2; } .today__label--3 { order: 3; }
+  .today__label--4 { order: 4; } .today__label--5 { order: 5; } .today__label--6 { order: 6; }
+  .today__val { font-size: 15px; }
+  .recent { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .recent__meta { font-size: 9px; }
 }

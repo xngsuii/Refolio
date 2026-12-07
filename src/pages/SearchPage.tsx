@@ -59,6 +59,16 @@ export default function SearchPage() {
         </p>
       </div>
 
+      {/* phones only: the header search box is hidden there */}
+      <input
+        className="search__mobilebox mono"
+        type="search"
+        placeholder="search · #tag"
+        aria-label="Search"
+        value={q}
+        onChange={(e) => set('q', e.target.value)}
+      />
+
       <div className="search__filters mono">
         <div className="search__row">
           <span className="search__label">TAB</span>

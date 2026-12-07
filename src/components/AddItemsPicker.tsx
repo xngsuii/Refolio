@@ -6,7 +6,22 @@ import Thumb from './Thumb';
 import './AddItemsPicker.css';
 
 /** Inside a scrapbook: pick images from the same tab and drop them onto the next free pages. */
-export default function AddItemsPicker({ book, onClose, onAdded }: { book: Scrapbook; onClose: () => void; onAdded: (n: number) => void }) {
+type Target = { index: number; label: string };
+
+/** targets: the pages on the spread you are looking at (`index` may be past the end = a blank page) */
+export default function AddItemsPicker({
+  book,
+  targets = [],
+  initialPlace,
+  onClose,
+  onAdded,
+}: {
+  book: Scrapbook;
+  targets?: Target[];
+  initialPlace?: number;
+  onClose: () => void;
+  onAdded: (n: number, pageIndex?: number) => void;
+}) {
   const { items, tabs, addManyToScrapbook } = useData();
   const tab = tabs.find((t) => t.id === book.tabId);
   const inBook = useMemo(() => itemIdsIn(book), [book]);
@@ -15,6 +30,8 @@ export default function AddItemsPicker({ book, onClose, onAdded }: { book: Scrap
   const [picked, setPicked] = useState<string[]>([]);
   const [chapterId, setChapterId] = useState('');
   const [busy, setBusy] = useState(false);
+  const [place, setPlace] = useState(initialPlace === undefined ? 'auto' : String(initialPlace));
+  const [perPage, setPerPage] = useState(3);
   const [error, setError] = useState('');
 
   const pool = useMemo(
@@ -41,8 +58,9 @@ export default function AddItemsPicker({ book, onClose, onAdded }: { book: Scrap
     setError('');
     try {
       const list = picked.map((id) => items.find((i) => i.id === id)!).filter(Boolean);
-      await addManyToScrapbook(book.id, list, chapterId || null);
-      onAdded(list.length);
+      const pageIndex = place === 'auto' ? undefined : Number(place);
+      await addManyToScrapbook(book.id, list, chapterId || null, { pageIndex, perPage });
+      onAdded(list.length, pageIndex);
     } catch (e) {
       setError((e as Error).message || 'Could not add.');
       setBusy(false);
@@ -99,6 +117,30 @@ export default function AddItemsPicker({ book, onClose, onAdded }: { book: Scrap
 
         <div className="picker__bottom mono">
           <label>
+            PLACE
+            <select value={place} onChange={(e) => setPlace(e.target.value)}>
+              <option value="auto">AUTO · NEXT FREE PAGES</option>
+              {targets.map((t) => (
+                <option key={t.index} value={String(t.index)}>
+                  ON {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {place === 'auto' && (
+            <label>
+              PER PAGE
+              <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))}>
+                {[1, 2, 3, 4, 5, 6].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {(place === 'auto' || Number(place) >= book.pages.length) && (
+          <label>
             CHAPTER
             <select value={chapterId} onChange={(e) => setChapterId(e.target.value)}>
               <option value="">— NONE —</option>
@@ -109,6 +151,7 @@ export default function AddItemsPicker({ book, onClose, onAdded }: { book: Scrap
               ))}
             </select>
           </label>
+          )}
           {error && (
             <p className="picker__error" role="alert">
               {error}

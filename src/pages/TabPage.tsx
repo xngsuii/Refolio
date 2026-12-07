@@ -180,7 +180,12 @@ export default function TabPage() {
       <p className="section-rule mono">
         {tab.view === 'cards' ? 'SITES' : 'LIBRARY'} — {shown.length} ITEM{shown.length === 1 ? '' : 'S'}
         <span className="section-rule__end tabpage__ruleend">
-          {tab.view === 'cards' ? 'CARD GRID' : 'MASONRY'} · NEWEST FIRST
+          <span className="hide-sm">{tab.view === 'cards' ? 'CARD GRID' : 'MASONRY'} · NEWEST FIRST</span>
+          {tab.view === 'cards' && !selecting && (
+            <Link to={`/upload?tab=${tab.id}`} className="tabpage__select tabpage__add">
+              + ADD SITE
+            </Link>
+          )}
           {shown.length > 0 &&
             (selecting ? (
               <button type="button" className="tabpage__select is-on" onClick={stopSelecting}>

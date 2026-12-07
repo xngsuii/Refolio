@@ -20,6 +20,10 @@ type Props = {
   onActivate?: () => void;
   onChange?: (id: string, patch: Partial<PageElement>) => void;
   onTextEdit?: (id: string | null) => void;
+  /** edit mode: a move-drag finished (the spread may hand the element to the other page) */
+  onDragEnd?: (id: string) => void;
+  /** view mode: shown on a blank page as "add images here" */
+  onAddHere?: () => void;
 };
 
 const KEEP_RATIO = new Set(['item', 'postit']);
@@ -108,6 +112,7 @@ export default function PageView(p: Props) {
     function onUp() {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      if (mode === 'move') p.onDragEnd?.(el.id);
     }
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -118,13 +123,20 @@ export default function PageView(p: Props) {
   return (
     <div
       ref={box}
-      className={`sb-page sb-page--${side} ${editing ? 'is-editing' : ''} ${p.active ? 'is-active' : ''}`}
+      className={`sb-page sb-page--${side} paper--${page?.paper ?? (side === 'left' ? 'grid' : 'lined')} ${editing ? 'is-editing' : ''} ${p.active ? 'is-active' : ''}`}
       onPointerDown={() => {
         if (!editing) return;
         p.onSelect?.(null);
         p.onActivate?.();
       }}
     >
+      {!editing && p.onAddHere && !page?.elements.length && (
+        <button type="button" className="sb-page__add mono" onClick={p.onAddHere}>
+          <span>BLANK PAGE</span>
+          <span className="sb-page__add-link">(+) Add images here →</span>
+        </button>
+      )}
+
       <span className="sb-page__holes" aria-hidden="true">
         <span />
         <span />

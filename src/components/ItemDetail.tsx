@@ -8,6 +8,7 @@ import { bookPath } from '../lib/paths';
 import type { Item, Tab } from '../lib/types';
 import { useData } from '../state/data';
 import Thumb from './Thumb';
+import TagInput from './TagInput';
 import './ItemDetail.css';
 
 type Props = {
@@ -281,7 +282,7 @@ export default function ItemDetail({ item, list, tab, hrefFor, closeHref }: Prop
               </label>
               <label className="span2">
                 TAGS
-                <input value={f.tags} onChange={(e) => setF({ ...f, tags: e.target.value })} placeholder="#chrome #1970s" />
+                <TagInput value={f.tags} onChange={(v) => setF({ ...f, tags: v })} placeholder="#chrome #1970s" />
               </label>
               <label className="span2">
                 SOURCE URL

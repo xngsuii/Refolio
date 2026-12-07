@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } 
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { prepareImage, type Prepared } from '../lib/images';
 import { parseTags } from '../lib/tags';
+import { fetchSiteInfo } from '../lib/microlink';
+import TagInput from '../components/TagInput';
 import { useData } from '../state/data';
 import { imageFilesFrom, onQueued, takeQueuedFiles } from '../state/uploadQueue';
 import './UploadPage.css';
@@ -29,7 +31,7 @@ export default function UploadPage() {
   const [tabId, setTabId] = useState(() => params.get('tab') || localStorage.getItem(LAST_TAB) || '');
   const [subId, setSubId] = useState('');
   const [tags, setTags] = useState('');
-  const [sourceUrl, setSourceUrl] = useState('');
+  const [sourceUrl, setSourceUrl] = useState(() => params.get('url') ?? '');
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
   const [formError, setFormError] = useState('');
@@ -106,6 +108,41 @@ export default function UploadPage() {
   const readyCount = entries.filter((e) => e.status === 'ready').length;
   const preparing = entries.some((e) => e.status === 'preparing');
   const savedAll = entries.length > 0 && entries.every((e) => e.status === 'saved');
+
+  const isSites = tab?.view === 'cards';
+  const [fetching, setFetching] = useState(false);
+  const [fetchMsg, setFetchMsg] = useState('');
+
+  /** Sites: read title, description and a screenshot from the URL */
+  async function autofill() {
+    if (!sourceUrl.trim() || fetching) return;
+    setFetching(true);
+    setFetchMsg('');
+    try {
+      const info = await fetchSiteInfo(sourceUrl);
+      setSourceUrl(info.url);
+      setTitle((t) => t || info.title);
+      setNote((n) => n || info.description);
+      if (info.screenshot) addFiles([info.screenshot]);
+      setFetchMsg(
+        info.screenshot
+          ? 'Filled in. Not happy with the screenshot? Remove it and paste your own with Ctrl+V.'
+          : '!Got the title, but no screenshot came back. Paste your own capture with Ctrl+V.',
+      );
+    } catch (err) {
+      setFetchMsg(`!${(err as Error).message}`);
+    } finally {
+      setFetching(false);
+    }
+  }
+
+  // arrived with ?url= (a link pasted on the Sites tab) → fetch right away, once
+  const autoFetched = useRef(false);
+  useEffect(() => {
+    if (autoFetched.current || !isSites || !params.get('url')) return;
+    autoFetched.current = true;
+    autofill();
+  }, [isSites]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const backTo = useMemo(() => (tab ? `/t/${tab.id}` : '/'), [tab]);
 
@@ -249,11 +286,34 @@ export default function UploadPage() {
             </label>
             <label className="span2">
               TAGS
-              <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="#chrome #1970s" />
+              <TagInput value={tags} onChange={setTags} placeholder="#chrome #1970s" />
             </label>
             <label className="span2">
-              SOURCE URL
-              <input value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} placeholder="https://" inputMode="url" />
+              {isSites ? 'SITE URL' : 'SOURCE URL'}
+              <span className="upload__urlrow">
+                <input
+                  value={sourceUrl}
+                  onChange={(e) => setSourceUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (isSites && e.key === 'Enter') {
+                      e.preventDefault();
+                      autofill();
+                    }
+                  }}
+                  placeholder="https://"
+                  inputMode="url"
+                />
+                {isSites && (
+                  <button type="button" className="btn mono" onClick={autofill} disabled={fetching || !sourceUrl.trim()}>
+                    {fetching ? 'FETCHING…' : 'FETCH ↓'}
+                  </button>
+                )}
+              </span>
+              {isSites && (
+                <span className={`upload__fetchnote ${fetchMsg.startsWith('!') ? 'is-error' : ''}`} role="status">
+                  {fetchMsg.replace(/^!/, '') || 'FETCH fills the title, memo and a screenshot automatically (Microlink, ~50 a day).'}
+                </span>
+              )}
             </label>
             <label className="span2">
               TITLE

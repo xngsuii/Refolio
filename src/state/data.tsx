@@ -12,7 +12,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { DEFAULT_TABS } from '../data/tabs';
 import { db } from '../lib/firebase';
 import { deleteImageData, newId, saveImageData, type Prepared } from '../lib/images';
-import { addItemToBook, clean, itemIdsIn, newChapter, removeItemFromBook } from '../lib/layout';
+import { addItemToBook, addItemsToPage, clean, itemIdsIn, newChapter, removeItemFromBook } from '../lib/layout';
 import type { Item, Scrapbook, Tab } from '../lib/types';
 
 export type NewItemMeta = Pick<Item, 'tabId' | 'subId' | 'title' | 'note' | 'sourceUrl' | 'tags'>;
@@ -34,7 +34,8 @@ type Data = {
   updateScrapbook: (id: string, patch: Partial<Omit<Scrapbook, 'id'>>) => Promise<void>;
   deleteScrapbook: (id: string) => Promise<void>;
   addToScrapbook: (bookId: string, item: Item, chapterId: string | null) => Promise<void>;
-  addManyToScrapbook: (bookId: string, items: Item[], chapterId: string | null) => Promise<void>;
+  /** opts.pageIndex: put them all on that page · opts.perPage: how many per page when filling automatically */
+  addManyToScrapbook: (bookId: string, items: Item[], chapterId: string | null, opts?: { pageIndex?: number; perPage?: number }) => Promise<void>;
   addChapter: (bookId: string, title: string) => Promise<string>;
 };
 
@@ -216,10 +217,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       async addToScrapbook(bookId, item, chapterId) {
         await writeBook(addItemToBook(findBook(bookId), item, chapterId, itemsById));
       },
-      async addManyToScrapbook(bookId, list, chapterId) {
+      async addManyToScrapbook(bookId, list, chapterId, opts) {
         // one write for the whole batch (sequential single writes would each start from the old pages)
         let b = findBook(bookId);
-        for (const it of list) b = addItemToBook(b, it, chapterId, itemsById);
+        if (opts?.pageIndex !== undefined) b = addItemsToPage(b, list, opts.pageIndex, chapterId, itemsById);
+        else for (const it of list) b = addItemToBook(b, it, chapterId, itemsById, opts?.perPage);
         await writeBook(b);
       },
       async addChapter(bookId, title) {

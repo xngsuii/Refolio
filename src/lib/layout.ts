@@ -26,11 +26,23 @@ function slots(shapes: number[]): Slot[] {
           { x: 52, y: 26, w: 42, h: 58 },
         ];
   }
-  return [
-    { x: 8, y: 6, w: 58, h: 44 },
-    { x: 54, y: 46, w: 38, h: 44 },
-    { x: 8, y: 56, w: 40, h: 36 },
-  ];
+  if (n === 3)
+    return [
+      { x: 8, y: 6, w: 58, h: 44 },
+      { x: 54, y: 46, w: 38, h: 44 },
+      { x: 8, y: 56, w: 40, h: 36 },
+    ];
+  // 4+: a loose grid, every other row nudged sideways so it doesn't look like a contact sheet
+  const cols = n <= 4 ? 2 : 3;
+  const rows = Math.ceil(n / cols);
+  const cw = 86 / cols;
+  const ch = 86 / rows;
+  return Array.from({ length: n }, (_, i) => {
+    const r = Math.floor(i / cols);
+    const c = i % cols;
+    const nudge = r % 2 ? 2 : -2;
+    return { x: 7 + c * cw + 1.5 + nudge, y: 7 + r * ch + 1.5, w: cw - 3, h: ch - 3 };
+  });
 }
 
 /** Stable small rotation per element so the page looks hand-placed but doesn't change between loads. */
@@ -50,7 +62,7 @@ export function autoLayout(page: Page, itemsById: Map<string, Item>): Page {
     const it = itemsById.get(e.itemId!)!;
     return it.width && it.height ? it.width / it.height : 1;
   });
-  const boxes = slots(shapes.slice(0, PER_PAGE));
+  const boxes = slots(shapes);
   const placed: PageElement[] = els.map((e, i) => {
     const s = boxes[i % boxes.length];
     const a = shapes[i];
@@ -94,8 +106,40 @@ function chapterEnd(book: Scrapbook, chapterId: string | null) {
   return book.pages.filter((p) => p.chapterId === null).length;
 }
 
-/** Put an item on the last page of a chapter, or on a new page if that one is full or hand-arranged. */
-export function addItemToBook(book: Scrapbook, item: Item, chapterId: string | null, itemsById: Map<string, Item>): Scrapbook {
+const itemEl = (itemId: string): PageElement => ({ id: newId('el'), kind: 'item', itemId, x: 0, y: 0, w: 0, h: 0, rotation: 0, z: 1 });
+
+/**
+ * Put images on one particular page (index may be past the end → blank pages are added up to it).
+ * An auto page is re-arranged with the new images; a hand-arranged page keeps its layout and the
+ * new images are dropped in a small cascade in the middle, ready to be moved.
+ */
+export function addItemsToPage(book: Scrapbook, list: Item[], pageIndex: number, chapterId: string | null, itemsById: Map<string, Item>): Scrapbook {
+  const pages = [...book.pages];
+  while (pages.length <= pageIndex) pages.push({ ...newPage(chapterId), manual: true });
+  const all = new Map(itemsById);
+  list.forEach((i) => all.set(i.id, i));
+  const target = pages[pageIndex];
+  const els = list.map((i) => itemEl(i.id));
+  const hasItems = target.elements.some(isItem);
+
+  if (!target.manual || !hasItems) {
+    pages[pageIndex] = { ...autoLayout({ ...target, elements: [...target.elements, ...els] }, all), manual: target.manual && hasItems };
+  } else {
+    const top = Math.max(0, ...target.elements.map((e) => e.z));
+    const placed = els.map((e, k) => {
+      const it = all.get(e.itemId!)!;
+      const a = it.width && it.height ? it.width / it.height : 1;
+      const w = 34;
+      const h = ((w / 100) * PAGE_W) / a / PAGE_H * 100;
+      return { ...e, x: 28 + k * 4, y: 24 + k * 4, w, h, rotation: tilt(e.id), z: top + k + 1 };
+    });
+    pages[pageIndex] = { ...target, elements: [...target.elements, ...placed] };
+  }
+  return { ...book, pages };
+}
+
+/** Put an item on the last page of a chapter, or on a new page if that one is full (perPage) or hand-arranged. */
+export function addItemToBook(book: Scrapbook, item: Item, chapterId: string | null, itemsById: Map<string, Item>, perPage = PER_PAGE): Scrapbook {
   const pages = [...book.pages];
   const end = chapterEnd(book, chapterId);
   const lastIdx = end - 1;
@@ -104,7 +148,7 @@ export function addItemToBook(book: Scrapbook, item: Item, chapterId: string | n
   const el: PageElement = { id: newId('el'), kind: 'item', itemId: item.id, x: 0, y: 0, w: 0, h: 0, rotation: 0, z: 1 };
   const all = new Map(itemsById).set(item.id, item);
 
-  if (last && !last.manual && last.elements.filter(isItem).length < PER_PAGE) {
+  if (last && !last.manual && last.elements.filter(isItem).length < perPage) {
     pages[lastIdx] = autoLayout({ ...last, elements: [...last.elements, el] }, all);
   } else {
     pages.splice(end, 0, autoLayout({ ...newPage(chapterId), elements: [el] }, all));

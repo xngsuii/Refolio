@@ -16,22 +16,32 @@ import './App.css';
 function GlobalPaste() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { tabs } = useData();
 
   useEffect(() => {
     function onPaste(e: ClipboardEvent) {
       if (location.pathname === '/upload') return; // the upload screen handles its own paste
       const t = e.target;
       if (t instanceof Element && t.closest('input, textarea, [contenteditable]')) return;
+      const tab = location.pathname.match(/^\/t\/([^/]+)/)?.[1];
       const files = imageFilesFrom(e.clipboardData);
-      if (!files.length) return;
+      if (!files.length) {
+        // a pasted link on a Sites (card) tab → add it as a site and auto-fill
+        const text = e.clipboardData?.getData('text/plain').trim() ?? '';
+        const isCards = tabs.find((x) => x.id === tab)?.view === 'cards';
+        if (isCards && /^https?:\/\/\S+$/i.test(text)) {
+          e.preventDefault();
+          navigate(`/upload?tab=${tab}&url=${encodeURIComponent(text)}`);
+        }
+        return;
+      }
       e.preventDefault();
       queueFiles(files);
-      const tab = location.pathname.match(/^\/t\/([^/]+)/)?.[1];
       navigate(tab ? `/upload?tab=${tab}` : '/upload');
     }
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [location.pathname, navigate]);
+  }, [location.pathname, navigate, tabs]);
 
   return null;
 }

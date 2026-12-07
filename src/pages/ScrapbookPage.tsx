@@ -8,21 +8,29 @@ import PageView from '../components/PageView';
 import { newId } from '../lib/images';
 import { autoLayout, makeElement } from '../lib/layout';
 import { bookPath } from '../lib/paths';
-import type { ElementKind, Item, Page, PageElement } from '../lib/types';
+import type { ElementKind, Item, Page, PageElement, Paper } from '../lib/types';
 import { useData } from '../state/data';
 import './ScrapbookPage.css';
 
 const pad = (n: number) => String(n).padStart(2, '0');
+const FLIP_MS = 650; // keep in step with the sb-leaf animation in ScrapbookPage.css
 
 const TOOLS: { kind: Exclude<ElementKind, 'item'>; label: string }[] = [
   { kind: 'text', label: 'T TEXT' },
   { kind: 'line', label: '╱ LINE' },
   { kind: 'postit', label: '▢ POST-IT' },
-  { kind: 'tape', label: '▭ TAPE' },
   { kind: 'label', label: '▬ LABEL' },
-  { kind: 'index', label: '▮ INDEX' },
 ];
-const INK_COLORS = ['#1A1A1A', '#2B3BFF', '#60646C', '#D9622B'];
+const PAPERS: { id: Paper; label: string }[] = [
+  { id: 'plain', label: 'PLAIN' },
+  { id: 'dot', label: 'DOT' },
+  { id: 'grid', label: 'GRID' },
+  { id: 'graph', label: 'GRAPH' },
+  { id: 'lined', label: 'LINED' },
+  { id: 'kraft', label: 'KRAFT' },
+  { id: 'tracing', label: 'TRACING' },
+];
+const INK_COLORS =['#1A1A1A', '#2B3BFF', '#60646C', '#D9622B'];
 const PAPER_COLORS = ['#F5ECB0', '#CFE3F7', '#F3D9C4', '#DDE8CF', '#EAD7F0', '#FFFFFF'];
 
 function useSinglePage() {
@@ -56,9 +64,11 @@ export default function ScrapbookPage() {
   const single = useSinglePage();
   const per = single ? 1 : 2;
   const touchX = useRef<number | null>(null);
-  const [picking, setPicking] = useState(false);
+  /** false = closed · { place } = open, pre-set to that page index (undefined = auto) */
+  const [picking, setPicking] = useState<false | { place?: number }>(false);
   const [notice, setNotice] = useState('');
-  const [jumpToEnd, setJumpToEnd] = useState(false);
+  /** page count before an "auto" add: once the book has grown past it, jump to the last spread */
+  const [jumpFrom, setJumpFrom] = useState<number | null>(null);
 
   // ── edit mode state ──
   const [draft, setDraft] = useState<Page[] | null>(null);
@@ -70,18 +80,31 @@ export default function ScrapbookPage() {
 
   const book = scrapbooks.find((b) => b.id === bookId);
   const pages = draft ?? book?.pages ?? [];
-  const spreads = Math.max(1, Math.ceil(pages.length / per));
+  const usedSpreads = Math.ceil(pages.length / per);
+  const spreads = pages.length ? usedSpreads + 1 : 1; // + one blank spread at the end
   const spread = Math.min(Math.max(0, Number(params.get('p')) || 0), spreads - 1);
   const first = spread * per;
   const closeTo = book ? `/t/${book.tabId}` : '/';
   const dirty = editing && book ? JSON.stringify(draft) !== JSON.stringify(book.pages) : false;
 
+  // page turn animation: remember which spread we came from for one flip
+  const [flip, setFlip] = useState<{ dir: 1 | -1; from: number; id: number } | null>(null);
+  useEffect(() => {
+    if (!flip) return;
+    const t = setTimeout(() => setFlip(null), FLIP_MS + 40);
+    return () => clearTimeout(t);
+  }, [flip]);
+
   const go = useCallback(
     (n: number) => {
       const s = Math.min(Math.max(0, n), spreads - 1);
+      if (s === spread) return;
+      if (!editing && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setFlip({ dir: s > spread ? 1 : -1, from: spread, id: Date.now() });
+      }
       setParams(s ? { p: String(s) } : {}, { replace: true });
     },
-    [spreads, setParams],
+    [spreads, spread, editing, setParams],
   );
 
   // keep the "active" page (where new elements go) on the visible spread
@@ -90,10 +113,10 @@ export default function ScrapbookPage() {
   }, [first, per]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!jumpToEnd) return;
-    setJumpToEnd(false);
-    go(spreads - 1);
-  }, [pages.length]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (jumpFrom === null || pages.length <= jumpFrom) return;
+    setJumpFrom(null);
+    go(Math.max(0, usedSpreads - 1)); // the last spread that has pages, not the blank one
+  }, [pages.length, jumpFrom]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!notice) return;
@@ -126,6 +149,38 @@ export default function ScrapbookPage() {
           )
         : d,
     );
+  }
+
+  /** edit mode: clicking a blank page (past the end) creates it, and any blank pages before it */
+  function ensurePage(idx: number) {
+    setDraft((d) => {
+      if (!d || d[idx]) return d;
+      const n = [...d];
+      while (n.length <= idx) n.push({ id: newId('pg'), chapterId: n[n.length - 1]?.chapterId ?? null, manual: true, elements: [] });
+      return n;
+    });
+  }
+
+  /** after a drag: an element whose middle ended up over the other page of the spread moves onto that page */
+  function settleAcross(elId: string) {
+    if (per !== 2) return;
+    setDraft((d) => {
+      if (!d) return d;
+      const from = d.findIndex((p) => p.elements.some((e) => e.id === elId));
+      if (from !== first && from !== first + 1) return d;
+      const el = d[from].elements.find((e) => e.id === elId)!;
+      const cx = el.kind === 'line' ? (el.x + (el.x2 ?? el.x)) / 2 : el.x + el.w / 2;
+      const to = from === first && cx > 100 ? first + 1 : from === first + 1 && cx < 0 ? first : -1;
+      if (to < 0) return d;
+      const shift = to > from ? -100 : 100;
+      const n = [...d];
+      while (n.length <= to) n.push({ id: newId('pg'), chapterId: n[from].chapterId, manual: true, elements: [] });
+      const z = Math.max(0, ...n[to].elements.map((e) => e.z)) + 1;
+      const moved = { ...el, x: el.x + shift, z, ...(el.kind === 'line' ? { x2: (el.x2 ?? 0) + shift } : {}) };
+      n[from] = { ...n[from], manual: true, elements: n[from].elements.filter((e) => e.id !== elId) };
+      n[to] = { ...n[to], manual: true, elements: [...n[to].elements, moved] };
+      return n;
+    });
   }
 
   function startEdit() {
@@ -301,9 +356,7 @@ export default function ScrapbookPage() {
   const activePage = pages[activeIdx];
 
   const pageLabel = pages.length
-    ? per === 2 && right
-      ? `P. ${pad(first + 1)}–${pad(first + 2)} / ${pad(pages.length)}`
-      : `P. ${pad(first + 1)} / ${pad(pages.length)}`
+    ? `P. ${pad(first + 1)}${per === 2 ? `–${pad(first + 2)}` : ''} / ${pad(pages.length)}${first >= pages.length ? ' · BLANK' : ''}`
     : 'NO PAGES YET';
 
   async function onAddChapter() {
@@ -327,10 +380,54 @@ export default function ScrapbookPage() {
     selectedId: selected,
     textEditId: textEdit,
     onSelect: setSelected,
-    onActivate: () => pages[idx] && setActiveIdx(idx),
+    onActivate: () => {
+      if (!pages[idx]) ensurePage(idx);
+      setActiveIdx(idx);
+    },
     onChange: patchEl,
+    onDragEnd: settleAcross,
     onTextEdit: setTextEdit,
+    onAddHere: () => setPicking({ place: idx }),
   });
+
+  /**
+   * The turning leaf. Underneath, the new spread is already in place.
+   * Forward: the old right page lifts off the spine and swings left; its back is the new left page.
+   * (The old left page stays on top of the new one until the leaf lands on it.) Backward is the mirror.
+   */
+  function pageTurn() {
+    if (!flip) return null;
+    const ff = flip.from * per;
+    const view = (idx: number, side: 'left' | 'right') => <PageView page={pages[idx]} side={side} hrefFor={itemHref} />;
+    if (single) {
+      return flip.dir > 0 ? (
+        <div key={flip.id} className="sb-leaf sb-leaf--single-fwd" aria-hidden="true" inert>
+          <div className="sb-leaf__face">{view(ff, 'left')}</div>
+        </div>
+      ) : (
+        <>
+          <div className="sb-flip-under sb-flip-under--full" aria-hidden="true" inert>
+            {view(ff, 'left')}
+          </div>
+          <div key={flip.id} className="sb-leaf sb-leaf--single-back" aria-hidden="true" inert>
+            <div className="sb-leaf__face">{view(first, 'left')}</div>
+          </div>
+        </>
+      );
+    }
+    const fwd = flip.dir > 0;
+    return (
+      <>
+        <div className={`sb-flip-under sb-flip-under--${fwd ? 'left' : 'right'}`} aria-hidden="true" inert>
+          {fwd ? view(ff, 'left') : view(ff + 1, 'right')}
+        </div>
+        <div key={flip.id} className={`sb-leaf sb-leaf--${fwd ? 'fwd' : 'back'}`} aria-hidden="true" inert>
+          <div className="sb-leaf__face">{fwd ? view(ff + 1, 'right') : view(ff, 'left')}</div>
+          <div className="sb-leaf__face sb-leaf__face--back">{fwd ? view(first, 'left') : view(first + 1, 'right')}</div>
+        </div>
+      </>
+    );
+  }
 
   const selKind = sel?.el.kind;
   const colorChoices = selKind === 'text' || selKind === 'line' ? INK_COLORS : selKind === 'postit' || selKind === 'tape' || selKind === 'index' ? PAPER_COLORS : [];
@@ -350,6 +447,8 @@ export default function ScrapbookPage() {
         touchX.current = null;
       }}
     >
+      {/* title bar + (edit mode) toolbar share one column, so their left and right edges line up */}
+      <div className="sb__head">
       <div className="sb__bar">
         <div>
           <p className="mono sb__path">
@@ -357,12 +456,24 @@ export default function ScrapbookPage() {
             {editing && <span className="sb__editing"> · EDITING{dirty ? ' · UNSAVED' : ''}</span>}
           </p>
           <h1 id="sb-title" className="sb__title">
-            {book.title}
+            <button
+              type="button"
+              className="sb__rename"
+              title="Click to rename"
+              aria-label={`Rename scrapbook ${book.title}`}
+              onClick={async () => {
+                const title = await dialog.ask({ title: 'Rename scrapbook', label: 'TITLE', initial: book.title, confirmText: 'RENAME' });
+                if (title?.trim()) updateScrapbook(book.id, { title: title.trim() });
+              }}
+            >
+              {book.title}
+              <span className="sb__rename-hint mono" aria-hidden="true">✎ RENAME</span>
+            </button>
           </h1>
         </div>
         {!editing ? (
           <div className="sb__actions mono">
-            <button type="button" className="btn btn--accent" onClick={() => setPicking(true)}>
+            <button type="button" className="btn btn--accent" onClick={() => setPicking({})}>
               + ADD IMAGES
             </button>
             {!single && (
@@ -425,6 +536,20 @@ export default function ScrapbookPage() {
                 ))}
               </select>
             )}
+            <select
+              className="sb-tool sb-tool--select"
+              value={activePage?.paper ?? ''}
+              onChange={(e) => activePage && mutatePage(activePage.id, (p) => ({ ...p, paper: (e.target.value || undefined) as Paper | undefined }))}
+              disabled={!activePage}
+              aria-label="Paper of this page"
+            >
+              <option value="">PAPER · DEFAULT</option>
+              {PAPERS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  PAPER · {p.label}
+                </option>
+              ))}
+            </select>
             <button type="button" className="sb-tool sb-tool--danger" onClick={deletePage} disabled={!activePage}>
               DELETE PAGE
             </button>
@@ -480,13 +605,14 @@ export default function ScrapbookPage() {
           </div>
         </div>
       )}
+      </div>
 
       <div className={`sb__spread ${single ? 'is-single' : ''}`}>
         {pages.length === 0 ? (
           <div className="sb-page sb-page--left sb__empty">
             <p className="mono">EMPTY SCRAPBOOK</p>
             <p>Add images from {tab?.name ?? 'this tab'} — they lay themselves out on the pages automatically.</p>
-            <button type="button" className="label-link sb__empty-btn" onClick={() => setPicking(true)}>
+            <button type="button" className="label-link sb__empty-btn" onClick={() => setPicking({})}>
               (+) Add images →
             </button>
           </div>
@@ -496,6 +622,8 @@ export default function ScrapbookPage() {
             {!single && <PageView {...pageProps(first + 1, 'right')} />}
           </>
         )}
+
+        {flip && pages.length > 0 && pageTurn()}
 
         {!single && pages.length > 0 && (
           <span className="sb__rings" aria-hidden="true">
@@ -550,11 +678,16 @@ export default function ScrapbookPage() {
       {picking && (
         <AddItemsPicker
           book={book}
+          targets={Array.from({ length: per }, (_, k) => first + k).map((i) => ({
+            index: i,
+            label: `PAGE ${pad(i + 1)}${per === 2 ? (i === first ? ' (LEFT)' : ' (RIGHT)') : ''}${i >= pages.length ? ' · NEW' : ''}`,
+          }))}
+          initialPlace={picking.place}
           onClose={() => setPicking(false)}
-          onAdded={(n) => {
+          onAdded={(n, pageIndex) => {
             setPicking(false);
             setNotice(`${n} image${n === 1 ? '' : 's'} added.`);
-            setJumpToEnd(true); // once the new pages arrive, show the last spread
+            if (pageIndex === undefined) setJumpFrom(book.pages.length); // once the new pages arrive, show the last spread
           }}
         />
       )}

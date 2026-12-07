@@ -88,3 +88,10 @@
   .upload__panel { padding: 18px; }
   .upload__drop-big { font-size: 44px; }
 }
+
+/* Sites: URL + FETCH */
+.upload__urlrow { display: flex; gap: 8px; }
+.upload__urlrow input { flex: 1; min-width: 0; }
+.upload__urlrow .btn { height: 40px; flex: none; }
+.upload__fetchnote { font-size: 12px; letter-spacing: 0; font-family: var(--font-sans); font-stretch: normal; color: var(--ink-3); line-height: 1.4; }
+.upload__fetchnote.is-error { color: #b3261e; }

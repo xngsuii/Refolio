@@ -73,7 +73,10 @@
 .search__empty { padding: 48px 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .search__reset { background: none; border: none; border-bottom: 1px solid var(--accent); padding: 0; font-size: 22px; cursor: pointer; }
 
+.search__mobilebox { display: none; width: 100%; height: 42px; margin-bottom: 16px; padding: 0 12px; border: var(--line); background: transparent; color: var(--ink); font-size: 16px; }
+
 @media (max-width: 760px) {
+  .search__mobilebox { display: block; }
   .search { padding: 16px 12px 48px; }
   .search__label { width: 100%; }
 }
